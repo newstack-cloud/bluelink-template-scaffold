@@ -1,0 +1,23 @@
+{
+  "providers": {
+    "aws": {
+      "accessKeyId": "${AWS_ACCESS_KEY_ID}",
+      "secretAccessKey": "${AWS_SECRET_ACCESS_KEY}"
+    }
+  },
+  "transformers": {
+    "celerity": {
+      "deployTarget": "aws-serverless"
+    }
+  },
+  "contextVariables": {},
+  "blueprintVariables": {
+    "appName": "{{.ProjectName}}",
+    "certificateId": "${RESOURCE_API_CERTIFICATE_ID}",
+    "environment": "${RESOURCE_API_ENVIRONMENT}"
+  },
+  "dependencies": {
+    "newstack-cloud/aws": "~0.1.0",
+    "newstack-cloud/celerity": "~0.1.0"
+  }
+}

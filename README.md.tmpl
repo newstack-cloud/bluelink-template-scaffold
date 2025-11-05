@@ -1,0 +1,182 @@
+# {{.ProjectName}}
+
+This project was bootstrapped with the [Bluelink CLI](https://bluelink.dev/docs/cli/getting-started) scaffold template.
+
+## Overview
+
+This is a cloud-agnostic API project using [Celerity](https://celerityframework.io) resources through [Bluelink](https://bluelink.dev). Celerity provides high-level abstractions that can be deployed to AWS, GCP, Azure, or as containerized applications, allowing you to write your infrastructure once and deploy anywhere.
+
+## Project Structure
+
+```
+├── README.md                          # This file
+├── bluelink.deploy.jsonc              # Deploy configuration (credentials, variables, dependencies)
+├── project.blueprint.{{.BlueprintFormat}}             # Infrastructure blueprint
+├── requirements.txt                   # Python dependencies (demo)
+└── handlers/                          # Sample handler code (demo)
+    └── resources/
+        ├── __init__.py
+        └── update_resource.py
+```
+
+## Files Explained
+
+### `project.blueprint.{{.BlueprintFormat}}`
+
+Your infrastructure blueprint defines all cloud resources using Celerity's cloud-agnostic primitives in {{.BlueprintFormat}} format.
+
+**Key sections:**
+- **Variables**: Configurable parameters (app name, environment, certificate IDs, etc.)
+- **Resources**: Infrastructure components (APIs, handlers, datastores, etc.)
+
+The scaffold template includes:
+- **API Gateway**: HTTP/WebSocket API with CORS, custom domains, and JWT authentication
+- **Handler**: Compute function (Lambda/Cloud Function) for the PATCH `/resources/{resourceId}` endpoint
+- **Datastore**: NoSQL database for storing resource data
+
+### `bluelink.deploy.jsonc`
+
+Deployment configuration manages how your blueprint gets deployed. This file is used by `stage`, `deploy`, `destroy`, and `validate` commands.
+
+**Configuration sections:**
+- **Providers**: Cloud provider credentials (AWS, GCP, Azure)
+- **Transformers**: Deployment target settings (e.g., `aws-serverless`, `gcp-cloud-run`)
+- **Context Variables**: General deployment values
+- **Blueprint Variables**: Override blueprint variable values
+- **Dependencies**: Plugin versions for providers and transformers
+
+**Security Note**: This file contains sensitive credentials. Use environment variable substitution (`${VAR_NAME}`) and keep credentials out of version control.
+
+### `handlers/` (Sample Code)
+
+**⚠️ IMPORTANT: These files are for demonstration purposes only.**
+
+The `handlers/` directory contains sample Python handler code to illustrate how Celerity handlers can be implemented. This code is:
+
+- **Not production-ready**: Lacks proper error handling, validation, and database integration
+- **Optional**: If you're creating infrastructure-only blueprints (not applications), delete this directory
+- **Framework-specific**: For building actual cloud-agnostic applications, use the [Celerity Framework](https://celerityframework.io)
+
+If you're not building an application and only need infrastructure blueprints, you can safely remove:
+- `handlers/` directory
+- `requirements.txt` file
+- Handler-related resources from the blueprint (or keep them as examples)
+
+## Getting Started
+
+### Prerequisites
+
+- [Bluelink CLI](https://bluelink.dev/docs/cli/getting-started) installed
+- Cloud provider credentials configured (AWS, GCP, or Azure)
+- Environment variables set for sensitive values
+
+### Setup
+
+1. **Set required environment variables:**
+
+```bash
+export AWS_ACCESS_KEY_ID="your-access-key"
+export AWS_SECRET_ACCESS_KEY="your-secret-key"
+export RESOURCE_API_CERTIFICATE_ID="your-cert-id"
+export RESOURCE_API_ENVIRONMENT="dev"
+```
+
+**Note**: The certificate ID is the ID of the certificate in the target cloud provider.
+For AWS, this would be the ARN of a certificate in the AWS Certificate Manager.
+
+2. **Install plugin dependencies:**
+
+```bash
+bluelink plugins install
+```
+
+3. **Validate your configuration:**
+
+```bash
+bluelink validate --check-blueprint-vars --check-plugin-config
+```
+
+## Deployment
+
+### Deploy to a new instance
+
+1. **Stage your changes** (generate a change set):
+
+```bash
+bluelink stage --instance-name {{.NormalisedProjectName}}-dev --blueprint-file project.blueprint.{{.BlueprintFormat}}
+```
+
+This will output a change set ID showing what infrastructure will be created.
+
+2. **Deploy the change set**:
+
+```bash
+bluelink deploy --change-set-id <change-set-id>
+```
+
+Or deploy immediately with instance name:
+
+```bash
+bluelink deploy --instance-name {{.NormalisedProjectName}}-dev --blueprint-file project.blueprint.{{.BlueprintFormat}}
+```
+
+### Update an existing instance
+
+```bash
+bluelink stage --instance-name {{.NormalisedProjectName}}-dev --blueprint-file project.blueprint.{{.BlueprintFormat}}
+bluelink deploy --change-set-id <change-set-id>
+```
+
+### Destroy an instance
+
+```bash
+bluelink destroy --instance-name {{.NormalisedProjectName}}-dev
+```
+
+## Multi-Environment Deployments
+
+For different environments (dev, staging, prod), create environment-specific deploy configs:
+
+```
+├── bluelink.deploy.dev.jsonc
+├── bluelink.deploy.staging.jsonc
+└── bluelink.deploy.prod.jsonc
+```
+
+Deploy to specific environments:
+
+```bash
+bluelink deploy --instance-name {{.ProjectName}}-prod \
+  --deploy-config-file bluelink.deploy.prod.jsonc \
+  --blueprint-file project.blueprint.{{.BlueprintFormat}}
+```
+
+## Customization
+
+The scaffold template provides a starting point. Customize it for your needs:
+
+1. **Modify resources**: Edit the blueprint to add/remove APIs, handlers, databases, queues, etc.
+2. **Set up CI/CD**: Integrate with GitHub Actions, GitLab CI, or other pipelines
+
+## Common Commands
+
+| Command | Description |
+|---------|-------------|
+| `bluelink validate` | Check blueprint and config for errors |
+| `bluelink stage` | Preview infrastructure changes |
+| `bluelink deploy` | Apply changes to cloud infrastructure |
+| `bluelink destroy` | Remove deployed infrastructure |
+| `bluelink plugins list` | Show installed plugins |
+
+## Learn More
+
+- [Bluelink Documentation](https://bluelink.dev)
+- [Celerity Framework](https://celerityframework.io)
+- [Deploy Configuration Reference](https://bluelink.dev/docs/cli/deploy-configuration)
+- [CLI Reference](https://bluelink.dev/docs/cli/reference)
+
+## Support
+
+For issues or questions:
+- [Bluelink GitHub Issues](https://github.com/newstack-cloud/bluelink/issues)
+- [Celerity GitHub Issues](https://github.com/newstack-cloud/celerity/issues)

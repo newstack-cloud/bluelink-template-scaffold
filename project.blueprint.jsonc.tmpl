@@ -1,0 +1,164 @@
+{
+  // Bluelink Blueprint - Simple Scaffold Template
+  // This template demonstrates a basic cloud-agnostic API using Celerity resources.
+  // Celerity resources abstract away cloud provider specifics, making your application portable.
+
+  // Blueprint version - defines the blueprint specification format
+  "version": "2025-11-02",
+
+  // Transform plugin - uses Celerity to translate abstract resources to cloud-specific infrastructure
+  // This enables deployment to AWS, GCP, Azure, or as containers
+  "transform": "celerity-2026-02-01",
+
+  // Variables - define configurable parameters that can be set at deployment time
+  // These can be referenced throughout the blueprint using ${variables.variableName}
+  "variables": {
+    "appName": {
+      "type": "string",
+      "description": "The name of the application",
+      "default": "{{.ProjectName}}"
+    },
+    "certificateId": {
+      "type": "string",
+      "description": "The certificate ID to be used for the API domain"
+    },
+    "environment": {
+      "type": "string",
+      "description": "The deployment environment"
+    }
+  },
+
+  // Resources - the core building blocks of your infrastructure
+  "resources": {
+    // API Resource - defines an HTTP/WebSocket API gateway
+    // This automatically links to all handlers with matching labels
+    "api": {
+      "type": "celerity/api",
+      "metadata": {
+        "displayName": "{{.ProjectName}} API",
+        "annotations": {
+          // Annotations provide additional configuration hints to the deployment engine
+          "celerity.api.vpc.subnetType": "public"
+        }
+      },
+      // Link selector - automatically connects this API to handlers with matching labels
+      "linkSelector": {
+        "byLabel": {
+          "app": "{{.NormalisedProjectName}}"
+        }
+      },
+      "spec": {
+        // Protocols supported by this API
+        "protocols": ["http"],
+        // CORS configuration for cross-origin requests
+        "cors": {
+          "allowCredentials": true,
+          "allowOrigins": [
+            "https://example.com",
+            "https://another.example.com"
+          ],
+          "allowMethods": ["GET", "POST"],
+          "allowHeaders": ["Content-Type", "Authorization"],
+          "exposeHeaders": ["Content-Length"],
+          "maxAge": 3600
+        },
+        // Custom domain configuration (optional)
+        "domain": {
+          "domainName": "api.example.com",
+          "basePaths": ["/"],
+          "normalizeBasePath": false,
+          "certificateId": "${variables.certificateId}",
+          "securityPolicy": "TLS_1_2"
+        },
+        // Enable distributed tracing (e.g., AWS X-Ray, OpenTelemetry)
+        "tracingEnabled": true,
+        // Authentication configuration
+        "auth": {
+          "defaultGuard": "jwt",
+          "guards": {
+            "jwt": {
+              "type": "jwt",
+              "issuer": "https://identity.example.com/oauth2/v1/",
+              "tokenSource": "$.headers.Authorization",
+              "audience": ["https://identity.example.com/api/manage/v1/"]
+            }
+          }
+        }
+      }
+    },
+
+    // Handler Resource - defines a compute function (Lambda, Cloud Function, etc.)
+    // This handler is automatically linked to the API via matching labels
+    "updateResourceHandler": {
+      "type": "celerity/handler",
+      "metadata": {
+        "displayName": "{{.ProjectName}} Update Resource Handler",
+        // Labels enable automatic linking between resources
+        "labels": {
+          "app": "{{.NormalisedProjectName}}"
+        },
+        "annotations": {
+          // HTTP-specific annotations define the endpoint configuration
+          "celerity.handler.http": true,
+          "celerity.handler.http.method": "PATCH",
+          "celerity.handler.http.path": "/resources/{resourceId}",
+          "celerity.handler.guard.protectedBy": "jwt"
+        }
+      },
+      "spec": {
+        "handlerName": "{{.NormalisedProjectName}}--UpdateResourceHandler",
+        // Path to the handler code in your project
+        "codeLocation": "handlers/resources",
+        // The function/method name to invoke
+        "handler": "update_resource",
+        // Runtime environment - Celerity maps to the closest equivalent on each cloud
+        // Options: node20.x, python3.13.x, go1.x, java21, dotnet8, etc.
+        "runtime": "python3.13.x",
+        // Memory allocation in MB
+        "memory": 512,
+        // Timeout in seconds
+        "timeout": 30,
+        "tracingEnabled": true
+        // Celerity automatically provides configuration via the SDK based on linked resources
+        // The handler can access the datastore through the SDK without explicit env vars
+      }
+    },
+
+    // Datastore Resource - defines a NoSQL database (DynamoDB, Firestore, etc.)
+    // Automatically linked to handlers via labels
+    "resourceStore": {
+      "type": "celerity/datastore",
+      "metadata": {
+        "displayName": "{{.ProjectName}} Resource Store",
+        "labels": {
+          "app": "{{.NormalisedProjectName}}"
+        }
+      },
+      "spec": {
+        "name": "resources",
+        // Key configuration for the datastore
+        "keys": {
+          "partitionKey": "id"
+        },
+        // Schema definition (provides validation and documentation)
+        "schema": {
+          "required": ["id", "title"],
+          "fields": {
+            "id": {
+              "type": "string",
+              "description": "The ID of the resource"
+            },
+            "title": {
+              "type": "string",
+              "description": "The title of the resource"
+            },
+            "description": {
+              "type": "string",
+              "description": "An optional description of the resource"
+            }
+          }
+        }
+      }
+    }
+  }
+}

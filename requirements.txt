@@ -1,0 +1,16 @@
+# Python dependencies for handler functions
+# This is a minimal example - add your actual dependencies here
+
+# Celerity SDK for cloud-agnostic development (uncomment for production)
+# celerity>=0.1.0
+
+# For production applications with Celerity, you typically DON'T need:
+# - Cloud-specific SDKs (boto3, google-cloud, azure-sdk) - Celerity abstracts these
+# - Manual connection/credential management libraries
+# - Provider-specific database clients
+
+# You MAY want to add:
+# - Request validation libraries (pydantic, marshmallow)
+# - Logging and monitoring tools
+# - Testing frameworks (pytest, moto)
+# - Business logic dependencies specific to your application
